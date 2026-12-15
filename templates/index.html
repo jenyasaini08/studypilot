@@ -1,0 +1,1293 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudyPilot | Smart Study Dashboard</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <!-- Aurora Background -->
+    <div class="aurora-bg">
+        <div class="aurora-blob blob-1"></div>
+        <div class="aurora-blob blob-2"></div>
+        <div class="aurora-blob blob-3"></div>
+    </div>
+
+    <!-- Mobile Menu Toggle -->
+    <button class="mobile-menu-toggle" id="mobile-menu-toggle" aria-label="Toggle navigation">
+        <i data-lucide="menu"></i>
+    </button>
+
+    <!-- Sidebar Overlay (Mobile) -->
+    <div class="sidebar-overlay" id="sidebar-overlay" aria-hidden="true"></div>
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+
+        <div class="sidebar-header">
+            <div class="logo">
+                <i data-lucide="zap" class="logo-icon"></i>
+                <span>StudyPilot</span>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <a href="/" class="nav-link {% if not request.args %}active{% endif %}">
+                <i data-lucide="layout-dashboard"></i>
+                <span>Dashboard</span>
+            </a>
+            <a href="#tasks" class="nav-link {% if request.args.get('search') or request.args.get('priority') or request.args.get('status') %}active{% endif %}">
+                <i data-lucide="check-square-2"></i>
+                <span>Tasks</span>
+            </a>
+            <a href="#subjects" class="nav-link">
+                <i data-lucide="book"></i>
+                <span>Subjects</span>
+            </a>
+            <a href="#weekly-timetable" class="nav-link {% if schedule_error %}active{% endif %}">
+                <i data-lucide="calendar"></i>
+                <span>Weekly Timetable</span>
+            </a>
+            <a href="#notes-ai" class="nav-link">
+                <i data-lucide="sparkles"></i>
+                <span>Notes & AI Tools</span>
+            </a>
+            <a href="#focus" class="nav-link">
+                <i data-lucide="clock"></i>
+                <span>Focus Timer</span>
+            </a>
+            <a href="#analytics" class="nav-link">
+                <i data-lucide="bar-chart-3"></i>
+                <span>Analytics</span>
+            </a>
+            <a href="#settings" class="nav-link">
+                <i data-lucide="settings"></i>
+                <span>Settings</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <p>Study smarter, not harder.</p>
+            <small>Your personal learning space.</small>
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <!-- TOP NAVIGATION BAR -->
+        <header class="topbar">
+
+            <div class="topbar-left">
+                <p class="eyebrow">Your personal study space</p>
+                <h1>Welcome back, <span id="welcome-name" class="accent-text">Student</span></h1>
+                <p class="subtitle">Let's make today productive.</p>
+            </div>
+
+            <div class="topbar-right">
+                <button class="theme-toggle" id="theme-toggle" aria-label="Toggle dark/light mode">
+                    <i data-lucide="sun" class="theme-icon-light"></i>
+                    <i data-lucide="moon" class="theme-icon-dark"></i>
+                </button>
+                <div class="profile">JS</div>
+            </div>
+
+        </header>
+
+
+        <!-- DASHBOARD STATISTICS (PRD §7.2) -->
+        <section class="stats">
+
+            <div class="stat-card accent-primary">
+                <div class="stat-icon">
+                    <i data-lucide="check-circle-2"></i>
+                </div>
+                <div class="stat-info">
+                    <p class="stat-label">Total Tasks</p>
+                    <h2 class="stat-value">{{ total_tasks }}</h2>
+                    <p class="stat-sub">All your study tasks</p>
+                </div>
+            </div>
+
+            <div class="stat-card accent-success">
+                <div class="stat-icon">
+                    <i data-lucide="check-circle"></i>
+                </div>
+                <div class="stat-info">
+                    <p class="stat-label">Completed Tasks</p>
+                    <h2 class="stat-value">{{ completed_tasks }}</h2>
+                    <p class="stat-sub">Tasks finished</p>
+                </div>
+            </div>
+
+            <div class="stat-card accent-warning">
+                <div class="stat-icon">
+                    <i data-lucide="clock"></i>
+                </div>
+                <div class="stat-info">
+                    <p class="stat-label">Pending Tasks</p>
+                    <h2 class="stat-value">{{ pending_tasks }}</h2>
+                    <p class="stat-sub">Tasks remaining</p>
+                </div>
+            </div>
+
+            <div class="stat-card accent-danger">
+                <div class="stat-icon">
+                    <i data-lucide="trending-down"></i>
+                </div>
+                <div class="stat-info">
+                    <p class="stat-label">Completion Rate</p>
+                    <h2 class="stat-value">{{ completion_rate }}%</h2>
+                    <p class="stat-sub">Overall progress</p>
+                </div>
+            </div>
+
+        </section>
+
+
+        <!-- DASHBOARD PROGRESS (PRD §7.3) -->
+        <section class="progress-section">
+            <div class="panel">
+                <div class="panel-header">
+                    <div>
+                        <h2>Study Progress</h2>
+                        <p class="subtitle">Overall task completion across all subjects</p>
+                    </div>
+                    <span class="task-count">{{ completed_tasks }} of {{ total_tasks }}</span>
+                </div>
+
+                <div class="progress-info">
+                    <div class="progress-percentage">
+                        <span class="percentage-value">{{ completion_rate }}%</span>
+                        <span class="percentage-label">Completed</span>
+                    </div>
+
+                    <div class="progress-bar-container">
+                        <div class="progress-fill"
+                             data-progress="{{ completion_rate }}"></div>
+                    </div>
+
+                    <div class="progress-details">
+                        <span><span class="accent-text">{{ completed_tasks }}</span> of <span class="accent-text">{{ total_tasks }}</span> tasks completed</span>
+                        <span class="accent-text">{{ completion_rate }}% complete</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- MAIN DASHBOARD GRID (PRD §7.4) -->
+        <section class="content-grid">
+
+            <!-- TASK MANAGER (PRD §8) -->
+            <div class="panel large-panel" id="tasks">
+
+                <div class="panel-heading">
+                    <div>
+                        <h2>My Tasks</h2>
+                        <p class="subtitle">Organize and manage your study activities.</p>
+                    </div>
+
+                    <span class="task-count">{{ total_tasks }} tasks</span>
+                </div>
+
+
+                <!-- ADD TASK FORM -->
+                <form action="{{ url_for('add_task') }}"
+                      method="POST"
+                      class="task-form">
+
+                    <input type="text"
+                           name="title"
+                           placeholder="What do you need to study?"
+                           maxlength="150"
+                           required>
+
+                    <input type="text"
+                           name="description"
+                           placeholder="Add a description (optional)"
+                           maxlength="300">
+
+                    <select name="subject_id">
+                        <option value="">Select a Subject (Optional)</option>
+
+                        {% for subject in subjects %}
+                        <option value="{{ subject.id }}">
+                            {{ subject.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+
+                    <div class="form-row">
+
+                        <div class="form-group">
+                            <label>Due Date</label>
+                            <input type="date" name="due_date">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Priority</label>
+
+                            <select name="priority">
+                                <option value="High">High</option>
+                                <option value="Medium" selected>Medium</option>
+                                <option value="Low">Low</option>
+                            </select>
+                        </div>
+
+                    </div>
+
+                    <button type="submit" class="primary-btn">
+                        <i data-lucide="plus" style="width:14px;height:14px;"></i>
+                        Add Task
+                    </button>
+
+                </form>
+
+
+                <!-- FILTERS -->
+                <div class="filter-section">
+
+                    <h3 class="section-heading">Find Your Tasks</h3>
+
+                    <form action="{{ url_for('home') }}"
+                          method="GET"
+                          class="filter-form">
+
+                        <input type="text"
+                               name="search"
+                               placeholder="Search tasks..."
+                               value="{{ search }}">
+
+                        <select name="priority">
+                            <option value="">All Priorities</option>
+
+                            <option value="High"
+                                {% if priority == "High" %}selected{% endif %}>
+                                High Priority
+                            </option>
+
+                            <option value="Medium"
+                                {% if priority == "Medium" %}selected{% endif %}>
+                                Medium Priority
+                            </option>
+
+                            <option value="Low"
+                                {% if priority == "Low" %}selected{% endif %}>
+                                Low Priority
+                            </option>
+                        </select>
+
+                        <select name="status">
+                            <option value="">All Tasks</option>
+
+                            <option value="pending"
+                                {% if status == "pending" %}selected{% endif %}>
+                                Pending
+                            </option>
+
+                            <option value="completed"
+                                {% if status == "completed" %}selected{% endif %}>
+                                Completed
+                            </option>
+                        </select>
+
+                        <button type="submit" class="primary-btn">
+                            Apply Filters
+                        </button>
+
+                        <a href="{{ url_for('home') }}" class="reset-btn">
+                            Reset Filters
+                        </a>
+
+                    </form>
+
+                </div>
+
+
+                <!-- TASK LIST -->
+                <div class="task-list">
+
+                    <h3 class="section-heading">Your Tasks</h3>
+
+                    {% for task in tasks %}
+
+                    <div class="task-item">
+
+                        <div class="task-info">
+
+                            <h3 class="{% if task.completed %}completed{% endif %}">
+                                {{ task.title }}
+                            </h3>
+
+                            <p>
+                                {{ task.description or "No description added" }}
+                            </p>
+
+                            <div class="task-meta">
+
+                                <span>
+                                    📅 {{ task.due_date or "No deadline" }}
+                                </span>
+
+                                <span class="priority {{ task.priority|lower }}">
+                                    {{ task.priority }} Priority
+                                </span>
+
+                                <span class="status">
+                                    {{ "Completed" if task.completed else "Pending" }}
+                                </span>
+
+                                <span class="subject-label">
+                                    📚 {{ task.subject.name if task.subject else "No subject" }}
+                                </span>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="task-actions">
+
+                            <a href="{{ url_for('edit_task', task_id=task.id) }}"
+                               class="action-btn edit-btn">
+                                <i data-lucide="edit-2" style="width:12px;height:12px;"></i>
+                                Edit
+                            </a>
+
+                            <form action="{{ url_for('complete_task', task_id=task.id) }}"
+                                  method="POST">
+
+                                <button type="submit" class="action-btn">
+                                    {{ "Undo" if task.completed else "Done" }}
+                                </button>
+
+                            </form>
+
+                            <form action="{{ url_for('delete_task', task_id=task.id) }}"
+                                  method="POST"
+                                  onsubmit="return confirm('Delete this task?')">
+
+                                <button type="submit" class="delete-btn">
+                                    <i data-lucide="trash-2" style="width:12px;height:12px;"></i>
+                                    Delete
+                                </button>
+
+                            </form>
+
+                        </div>
+
+                    </div>
+
+                    {% else %}
+
+                    <div class="empty-state">
+                        <div class="empty-icon">📚</div>
+                        <h3>No tasks found!</h3>
+                        <p>Add a task or change your search filters.</p>
+                    </div>
+
+                    {% endfor %}
+
+                </div>
+
+            </div>
+
+
+            <!-- ASSISTANT PANEL -->
+            <div class="panel assistant-panel">
+
+                <!-- FOCUS TIMER -->
+                <div class="focus-timer-card" id="focus">
+
+                    <h3>⏱️ Focus Timer</h3>
+                    <p class="subtitle">Stay focused. Make progress.</p>
+
+                    <div class="timer-modes">
+                        <button type="button" id="focus-mode" class="active">
+                            Focus · 25 min
+                        </button>
+
+                        <button type="button" id="break-mode">
+                            Break · 5 min
+                        </button>
+                    </div>
+
+                    <div class="timer-display-wrapper">
+                        <svg class="timer-svg" viewBox="0 0 200 200">
+                            <circle class="timer-circle-bg" cx="100" cy="100" r="85"></circle>
+                            <circle class="timer-circle" cx="100" cy="100" r="85" stroke-dasharray="534" stroke-dashoffset="534"></circle>
+                        </svg>
+                        <div class="timer-text">
+                            <div class="timer-display" id="timer-display">25:00</div>
+                            <div class="timer-subtext" id="timer-mode-text">Focus Mode</div>
+                        </div>
+                    </div>
+
+                    <div class="timer-controls">
+                        <button type="button" id="start-timer">Start</button>
+                        <button type="button" id="pause-timer">Pause</button>
+                        <button type="button" id="reset-timer">Reset</button>
+                    </div>
+
+                    <p class="session-info">
+                        Completed focus sessions:
+                        <strong id="session-count">0</strong>
+                    </p>
+
+                </div>
+
+
+                <!-- STUDY TIP -->
+                <div class="tip-card">
+                    <h3>💡 Study Tip</h3>
+
+                    <p>
+                        Break large assignments into smaller tasks.
+                        Consistency matters more than long study sessions.
+                    </p>
+                </div>
+
+                <!-- PROGRESS (dashboard widget) -->
+                <div class="progress-card">
+
+                    <h3>Your Progress</h3>
+
+                    <p class="subtitle">Overall task completion</p>
+
+                    <div class="progress-bar-container">
+                        <div class="progress-fill"
+                             data-progress="{{ completion_rate }}"></div>
+                    </div>
+
+                    <p class="progress-text">
+                        {{ completed_tasks }} of {{ total_tasks }} tasks completed
+                    </p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- SUBJECT MANAGEMENT (PRD §9) -->
+        <section class="subjects-section" id="subjects">
+
+            <div class="section-intro">
+                <p class="eyebrow">Organize your learning</p>
+                <h2>My Subjects</h2>
+                <p class="subtitle">
+                    Keep your subjects and study topics organized.
+                </p>
+            </div>
+
+
+            <div class="subjects-container">
+
+                <!-- ADD SUBJECT -->
+                <div class="panel subject-form-card">
+
+                    <h3>+ Add a Subject</h3>
+
+                    <form action="{{ url_for('add_subject') }}"
+                          method="POST">
+
+                        <input type="text"
+                               name="name"
+                               placeholder="Subject name"
+                               maxlength="100"
+                               required>
+
+                        <textarea name="description"
+                                  placeholder="Add a short description (optional)"
+                                  rows="4"
+                                  maxlength="300"></textarea>
+
+                        <button type="submit" class="primary-btn">
+                            Add Subject
+                        </button>
+
+                    </form>
+
+                </div>
+
+
+                <!-- SUBJECT LIST -->
+                <div class="subjects-list">
+
+                    <h3>Your Subjects</h3>
+
+                    {% for subject in subjects %}
+
+                    <div class="subject-item">
+
+                        <div class="subject-info">
+                            <h3>📘 {{ subject.name }}</h3>
+
+                            <p>
+                                {{ subject.description or "No description added" }}
+                            </p>
+
+                            <small>
+                                {{ subject.tasks|length }} study tasks
+                            </small>
+                        </div>
+
+                        <form action="{{ url_for('delete_subject', subject_id=subject.id) }}"
+                              method="POST"
+                              onsubmit="return confirm('Delete this subject?')">
+
+                            <button type="submit" class="danger-btn">
+                                Delete
+                            </button>
+
+                        </form>
+
+                    </div>
+
+                    {% else %}
+
+                    <div class="empty-state">
+                        <h3>No subjects added yet</h3>
+                        <p>Add your first subject to get started.</p>
+                    </div>
+
+                    {% endfor %}
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- WEEKLY TIMETABLE (PRD §10) -->
+        <section class="study-tools-section" id="weekly-timetable">
+
+            <div class="section-intro">
+                <p class="eyebrow">Plan your week</p>
+                <h2>Weekly Study Timetable</h2>
+                <p class="subtitle">
+                    Your entire study week, organized in one place.
+                </p>
+            </div>
+
+
+            <!-- SCHEDULE WARNING -->
+            {% if schedule_error %}
+
+            <div class="schedule-alert">
+
+                {% if schedule_error == "overlap" %}
+                    ⚠️ This time slot overlaps with an existing study session.
+                    Please choose another time.
+                {% else %}
+                    ⚠️ Invalid session details. Please check the day, topic and timings.
+                {% endif %}
+
+            </div>
+
+            {% endif %}
+
+
+            <!-- ADD SESSION -->
+            <div class="panel timetable-form-card">
+
+                <h3>+ Schedule a Study Session</h3>
+
+                <form action="{{ url_for('add_study_session') }}"
+                      method="POST"
+                      class="task-form">
+
+                    <label>Subject</label>
+
+                    <select name="subject_id">
+                        <option value="">Select a Subject (Optional)</option>
+
+                        {% for subject in subjects %}
+                        <option value="{{ subject.id }}">
+                            {{ subject.name }}
+                        </option>
+                        {% endfor %}
+
+                    </select>
+
+
+                    <label>Day</label>
+
+                    <select name="day" required>
+                        <option value="">Select Day</option>
+                        <option value="Monday">Monday</option>
+                        <option value="Tuesday">Tuesday</option>
+                        <option value="Wednesday">Wednesday</option>
+                        <option value="Thursday">Thursday</option>
+                        <option value="Friday">Friday</option>
+                        <option value="Saturday">Saturday</option>
+                        <option value="Sunday">Sunday</option>
+                    </select>
+
+
+                    <label>Topic / Study Activity</label>
+
+                    <input type="text"
+                           name="topic"
+                           placeholder="e.g. Linked Lists, OS Revision"
+                           maxlength="150"
+                           required>
+
+
+                    <div class="form-row">
+
+                        <div class="form-group">
+                            <label>Start Time</label>
+                            <input type="time" name="start_time" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>End Time</label>
+                            <input type="time" name="end_time" required>
+                        </div>
+
+                    </div>
+
+
+                    <button type="submit" class="primary-btn">
+                        <i data-lucide="calendar" style="width:14px;height:14px;"></i>
+                        Add Session
+                    </button>
+
+                </form>
+
+            </div>
+
+
+            <!-- VISUAL CALENDAR -->
+            <div class="visual-calendar">
+
+                <div class="calendar-heading">
+
+                    <div>
+                        <h3>Your Weekly Calendar</h3>
+                        <p class="subtitle">
+                            Your planned sessions, day by day.
+                        </p>
+                    </div>
+
+                    <span class="calendar-count">
+                        {{ study_sessions|length }} sessions scheduled
+                    </span>
+
+                </div>
+
+
+                <div class="calendar-grid">
+
+                    {% set days = [
+                        "Monday", "Tuesday", "Wednesday",
+                        "Thursday", "Friday", "Saturday", "Sunday"
+                    ] %}
+
+                    {% for day in days %}
+
+                    <div class="calendar-day">
+
+                        <div class="calendar-day-heading">
+                            {{ day }}
+                        </div>
+
+                        <div class="calendar-day-content">
+
+                            {% set day_sessions = study_sessions
+                                | selectattr("day", "equalto", day)
+                                | list
+                            %}
+
+                            {% for session in day_sessions %}
+
+                            <div class="calendar-session">
+
+                                <div class="calendar-session-time">
+                                    {{ session.start_time }} – {{ session.end_time }}
+                                </div>
+
+                                <h4>{{ session.topic }}</h4>
+
+                                <p>
+                                    {{ session.subject.name if session.subject else "No subject" }}
+                                </p>
+
+                                <form action="{{ url_for('delete_study_session', session_id=session.id) }}"
+                                      method="POST"
+                                      onsubmit="return confirm('Delete this study session?')">
+
+                                    <button type="submit" class="danger-btn">
+                                        Delete
+                                    </button>
+
+                                </form>
+
+                            </div>
+
+                            {% else %}
+
+                            <div class="calendar-empty">
+                                <span>＋</span>
+                                <p>No sessions</p>
+                            </div>
+
+                            {% endfor %}
+
+                        </div>
+
+                    </div>
+
+                    {% endfor %}
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- AI STUDY TOOLS (PRD §11) -->
+        <section class="study-tools-section" id="notes-ai">
+
+            <div class="section-intro">
+                <p class="eyebrow">Learn smarter</p>
+                <h2>AI Study Tools</h2>
+                <p class="subtitle">
+                    Understand, revise and test yourself.
+                </p>
+            </div>
+
+
+            <div class="tools-grid">
+
+
+                <!-- NOTES SUMMARIZER -->
+                <div class="notes-card" id="notes">
+
+                    <div class="tool-heading">
+
+                        <span class="tool-icon">✦</span>
+
+                        <div>
+                            <h2>AI Notes Summarizer</h2>
+                            <p class="subtitle">
+                                Make lengthy notes easier to revise.
+                            </p>
+                        </div>
+
+                    </div>
+
+
+                    <textarea id="notes-input"
+                              placeholder="Paste your study notes here..."
+                              rows="8"></textarea>
+
+
+                    <button type="button"
+                            id="summarize-btn"
+                            class="primary-btn">
+                        <i data-lucide="file-text" style="width:16px;height:16px;"></i>
+                        Summarize Notes
+                    </button>
+
+
+                    <div id="summary-result" class="summary-result empty">
+                        <p>Your summary will appear here.</p>
+                    </div>
+
+                </div>
+
+
+                <!-- QUIZ GENERATOR -->
+                <div class="notes-card" id="quiz">
+
+                    <div class="tool-heading">
+
+                        <span class="tool-icon">✎</span>
+
+                        <div>
+                            <h2>Quiz Generator</h2>
+                            <p class="subtitle">
+                                Test your knowledge with practice questions.
+                            </p>
+                        </div>
+
+                    </div>
+
+
+                    <textarea id="quiz-input"
+                              placeholder="Paste your study notes here..."
+                              rows="8"></textarea>
+
+
+                    <button type="button"
+                            id="generate-quiz-btn"
+                            class="primary-btn">
+                        <i data-lucide="edit-3" style="width:16px;height:16px;"></i>
+                        Generate Quiz
+                    </button>
+
+
+                    <div id="quiz-result" class="summary-result empty">
+                        <p>Your quiz will appear here.</p>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ANALYTICS DASHBOARD (PRD §13) -->
+        <section class="analytics-section" id="analytics">
+
+            <div class="section-intro">
+
+                <p class="eyebrow">Your performance</p>
+
+                <h2>Study Analytics</h2>
+
+                <p class="subtitle">
+                    Understand your productivity through real study data.
+                </p>
+
+            </div>
+
+
+            <!-- ANALYTICS SUMMARY -->
+            <div class="analytics-summary">
+
+                <div class="analytics-card">
+                    <p>Total Tasks</p>
+                    <h3>{{ total_tasks }}</h3>
+                </div>
+
+                <div class="analytics-card">
+                    <p>Completed</p>
+                    <h3>{{ completed_tasks }}</h3>
+                </div>
+
+                <div class="analytics-card">
+                    <p>Pending</p>
+                    <h3>{{ pending_tasks }}</h3>
+                </div>
+
+                <div class="analytics-card">
+                    <p>Completion Rate</p>
+                    <h3>{{ completion_rate }}%</h3>
+                </div>
+
+            </div>
+
+
+            <!-- CHART DATA -->
+            <div id="analytics-data"
+                 hidden
+                 data-task-status='{{ task_status_data | tojson | forceescape }}'
+                 data-subject-stats='{{ subject_stats | tojson | forceescape }}'
+                 data-weekly-stats='{{ daily_session_stats | tojson | forceescape }}'>
+            </div>
+
+
+            <!-- CHARTS -->
+            <div class="analytics-grid">
+
+                <div class="panel chart-card">
+
+                    <h3>Task Completion</h3>
+
+                    <p class="subtitle">
+                        Completed vs pending tasks
+                    </p>
+
+                    <div class="chart-container">
+                        <canvas id="taskStatusChart"></canvas>
+                    </div>
+
+                </div>
+
+
+                <div class="panel chart-card">
+
+                    <h3>Subject Distribution</h3>
+
+                    <p class="subtitle">
+                        Tasks assigned to each subject
+                    </p>
+
+                    <div class="chart-container">
+                        <canvas id="subjectChart"></canvas>
+                    </div>
+
+                </div>
+
+
+                <div class="panel chart-card weekly-chart-card">
+
+                    <h3>Weekly Study Activity</h3>
+
+                    <p class="subtitle">
+                        Scheduled sessions per day
+                    </p>
+
+                    <div class="chart-container">
+                        <canvas id="weeklyChart"></canvas>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- SETTINGS & PERSONALISATION (PRD: Settings Module) -->
+        <section class="settings-section" id="settings">
+
+            <div class="settings-hero">
+                <div class="settings-hero-content">
+                    <p class="eyebrow">Settings & Personalisation</p>
+                    <h2>Settings & Personalisation</h2>
+                    <p class="subtitle">
+                        Make StudyPilot work the way you do.
+                    </p>
+                </div>
+            </div>
+
+            <div class="settings-container">
+
+                <!-- PROFILE CARD - Full width at top -->
+                <div class="settings-card profile-card full-width">
+
+                    <div class="card-header">
+                        <h3>Profile</h3>
+                        <p class="subtitle">Personalise your StudyPilot profile.</p>
+                    </div>
+
+                    <div class="profile-form">
+
+                        <div class="profile-avatar-section">
+
+                            <div class="avatar-preview" id="avatar-preview">JS</div>
+
+                            <div class="avatar-info">
+
+                                <label for="display-name">Display Name</label>
+                                <input type="text"
+                                       id="display-name"
+                                       placeholder="Your name"
+                                       maxlength="50">
+
+                                <label for="user-bio">Short Bio (optional)</label>
+                                <textarea id="user-bio"
+                                          rows="3"
+                                          placeholder="Tell us about yourself..."
+                                          maxlength="200"></textarea>
+
+                                <label for="user-email">Email</label>
+                                <input type="email"
+                                       id="user-email"
+                                       placeholder="Email">
+
+                            </div>
+
+                        </div>
+
+                        <div class="profile-actions">
+                            <button type="button" class="primary-btn" id="save-profile">
+                                Save Profile
+                            </button>
+                            <button type="button" class="secondary-btn" id="reset-profile">
+                                Reset Changes
+                            </button>
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- GRID: APPEARANCE + STUDY PREFERENCES + NOTIFICATIONS -->
+                <div class="settings-grid">
+
+                    <!-- APPEARANCE CARD -->
+                    <div class="settings-card appearance-card">
+
+                        <div class="card-header">
+                            <h3>Appearance</h3>
+                            <p class="subtitle">Customise how StudyPilot looks.</p>
+                        </div>
+
+                        <div class="setting-group">
+                            <label class="group-label">Theme Mode</label>
+
+                            <div class="toggle-group" id="theme-toggle-group">
+                                <button type="button" class="theme-option active" data-theme="dark">
+                                    Dark Mode
+                                </button>
+                                <button type="button" class="theme-option" data-theme="light">
+                                    Light Mode
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="setting-group">
+                            <label class="group-label">Accent Colour</label>
+
+                            <div class="accent-options" id="accent-options">
+                                <button type="button"
+                                        class="accent-option active"
+                                        data-accent="purple"
+                                        style="--accent-preview: #8B5CF6;">
+                                    <span class="accent-preview"></span>
+                                    <span>Aurora Purple</span>
+                                </button>
+                                <button type="button"
+                                        class="accent-option"
+                                        data-accent="cyan"
+                                        style="--accent-preview: #22D3EE;">
+                                    <span class="accent-preview"></span>
+                                    <span>Electric Cyan</span>
+                                </button>
+                                <button type="button"
+                                        class="accent-option"
+                                        data-accent="violet"
+                                        style="--accent-preview: #A78BFA;">
+                                    <span class="accent-preview"></span>
+                                    <span>Violet</span>
+                                </button>
+                                <button type="button"
+                                        class="accent-option"
+                                        data-accent="ocean"
+                                        style="--accent-preview: #0891B2;">
+                                    <span class="accent-preview"></span>
+                                    <span>Ocean Blue</span>
+                                </button>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- STUDY PREFERENCES CARD -->
+                    <div class="settings-card study-card">
+
+                        <div class="card-header">
+                            <h3>Study Preferences</h3>
+                            <p class="subtitle">Configure your study goals and timer defaults.</p>
+                        </div>
+
+                        <div class="setting-group">
+                            <label class="group-label">Daily Study Goal</label>
+
+                            <div class="input-with-unit">
+                                <input type="number"
+                                       id="daily-goal"
+                                       value="3"
+                                       min="1"
+                                       max="12">
+                                <span>hours</span>
+                            </div>
+
+                            <p class="field-desc">
+                                Your target study time each day.
+                            </p>
+                        </div>
+
+                        <div class="setting-group">
+                            <label class="group-label">Default Focus Duration</label>
+
+                            <div class="select-group" id="focus-duration-group">
+                                <button type="button" class="duration-option active" data-value="25">25 min</button>
+                                <button type="button" class="duration-option" data-value="30">30 min</button>
+                                <button type="button" class="duration-option" data-value="45">45 min</button>
+                                <button type="button" class="duration-option" data-value="50">50 min</button>
+                            </div>
+
+                            <p class="field-desc">
+                                Default length of focus sessions.
+                            </p>
+                        </div>
+
+                        <div class="setting-group">
+                            <label class="group-label">Default Break Duration</label>
+
+                            <div class="select-group" id="break-duration-group">
+                                <button type="button" class="break-option active" data-value="5">5 min</button>
+                                <button type="button" class="break-option" data-value="10">10 min</button>
+                                <button type="button" class="break-option" data-value="15">15 min</button>
+                            </div>
+
+                            <p class="field-desc">
+                                Default length of break sessions.
+                            </p>
+                        </div>
+
+                        <div class="setting-group">
+                            <label class="group-label">Preferred Study Style</label>
+
+                            <div class="select-group" id="study-style-group">
+                                <button type="button" class="style-option active" data-value="pomodoro">Pomodoro</button>
+                                <button type="button" class="style-option" data-value="deepwork">Deep Work</button>
+                                <button type="button" class="style-option" data-value="short">Short Study Sessions</button>
+                            </div>
+
+                            <p class="field-desc">
+                                How you prefer to study.
+                            </p>
+                        </div>
+
+                        <div class="setting-group">
+                            <label class="group-label">Weekly Study Goal</label>
+
+                            <div class="input-with-unit">
+                                <input type="number"
+                                       id="weekly-goal"
+                                       value="20"
+                                       min="1"
+                                       max="100">
+                                <span>hours</span>
+                            </div>
+
+                            <p class="field-desc">
+                                Your target study time each week.
+                            </p>
+                        </div>
+
+                    </div>
+
+                    <!-- NOTIFICATION PREFERENCES CARD -->
+                    <div class="settings-card notification-card">
+
+                        <div class="card-header">
+                            <h3>Notification Preferences</h3>
+                            <p class="subtitle">Choose what you'd like to be reminded about.</p>
+                        </div>
+
+                        <div class="setting-group toggle-group-section">
+                            <div class="toggle-row">
+                                <label class="toggle-label">
+                                    <span>Study Session Reminders</span>
+                                    <span class="toggle-desc">
+                                        Get notified when it's time to start a study session.
+                                    </span>
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="notify-session" checked>
+                                        <span class="toggle-slider"></span>
+                                    </label>
+                                </label>
+                            </div>
+
+                            <div class="toggle-row">
+                                <label class="toggle-label">
+                                    <span>Task Deadline Reminders</span>
+                                    <span class="toggle-desc">
+                                        Be alerted when tasks are due soon.
+                                    </span>
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="notify-deadline" checked>
+                                        <span class="toggle-slider"></span>
+                                    </label>
+                                </label>
+                            </div>
+
+                            <div class="toggle-row">
+                                <label class="toggle-label">
+                                    <span>Daily Study Goal Reminders</span>
+                                    <span class="toggle-desc">
+                                        Reminders to help you reach your daily goal.
+                                    </span>
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="notify-daily">
+                                        <span class="toggle-slider"></span>
+                                    </label>
+                                </label>
+                            </div>
+
+                            <div class="toggle-row">
+                                <label class="toggle-label">
+                                    <span>Weekly Progress Updates</span>
+                                    <span class="toggle-desc">
+                                        Summary of your weekly study progress.
+                                    </span>
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="notify-weekly">
+                                        <span class="toggle-slider"></span>
+                                    </label>
+                                </label>
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- SETTINGS ACTIONS - Prominent bottom bar -->
+                <div class="settings-actions-bar">
+                    <div id="settings-feedback" class="settings-feedback"></div>
+                    <div class="action-buttons">
+                        <button type="button" class="danger-btn" id="reset-settings">
+                            Reset to Default
+                        </button>
+                        <button type="button" class="primary-btn" id="save-settings">
+                            Save All Changes
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- FOOTER -->
+        <footer>
+            StudyPilot © 2026 | Built for smarter learning.
+        </footer>
+
+    </main>
+
+
+    <!-- PROGRESS BAR ANIMATION -->
+    <script>
+
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const progressBar = document.querySelector(".progress-fill");
+
+        if (progressBar) {
+            progressBar.style.width =
+                progressBar.dataset.progress + "%";
+        }
+
+    });
+
+    </script>
+
+
+    <!-- CHART.JS LIBRARY -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+
+    <!-- MAIN JAVASCRIPT -->
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+
+</body>
+</html>
